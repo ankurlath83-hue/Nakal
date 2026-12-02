@@ -197,7 +197,7 @@ body.typing .bbar{display:none}
 #toast button:active{background:rgba(255,255,255,.12)}
 
 /* ---------- Keypads ---------- */
-#kb{background:var(--keyd);border-top:1px solid var(--line);padding:var(--s2) var(--s2) var(--s2)}
+#kb{background:var(--keyd);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.08);padding:var(--s2) var(--s2) calc(var(--s2) + env(safe-area-inset-bottom))}
 .kbtot{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2);padding:var(--s1) var(--s2) var(--s2);font-size:var(--t1);color:var(--mut)}
 .kbtot b{font-size:var(--t3);color:var(--ink);font-variant-numeric:tabular-nums;margin-left:var(--s1)}
 #sugg{display:flex;gap:var(--s2);overflow-x:auto;padding:0 0 var(--s2);scrollbar-width:none}
@@ -215,7 +215,10 @@ body.typing .bbar{display:none}
 .keys{display:grid;gap:var(--s2)}
 .keys.n{grid-template-columns:repeat(4,1fr)}
 .keys button{height:52px;border-radius:12px;background:var(--key);font-size:var(--t3);font-weight:600;box-shadow:0 1px 0 rgba(0,0,0,.12);touch-action:manipulation;transition:background .08s}
-.keys button:active{background:var(--line);transform:translateY(1px)}
+.keys button:active{background:var(--line);transform:scale(.96)}
+.keys button{font-variant-numeric:tabular-nums;transition:background .08s,transform .06s}
+.keys .go,.keys .save{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1}
+.keys .go small,.keys .save small{font-size:var(--t1);font-weight:500;opacity:.75;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .keys .fn{font-size:var(--t2);background:var(--bg)}
 .keys .go{background:var(--pri);color:var(--prit);font-size:var(--t2)}
 .keys .save{background:var(--green);color:#fff;font-size:var(--t2);font-weight:600}
@@ -312,7 +315,7 @@ en:{
   bill:"Bill", ledger:"Ledger", parties:"Parties", more:"More",
   partyL:"Party", newBill:"New bill", billNo:"Bill no. {0}", party:"Party name", date:"Date", item:"Item", rate:"Rate", qty:"Qty", amount:"Amount",
   addItem:"+ Add item", subTotal:"Sub total", transport:"Transport", grand:"Grand total", nItem:"1 item", nItems:"{0} items", saveBill:"Save bill", saveChanges:"Save changes",
-  share:"Share", del:"Delete", savedBills:"Saved bills", next:"Next", done:"Done", clear:"Clear", note:"Note",
+  share:"Share", del:"Delete", savedBills:"Saved bills", next:"Next", newRow:"New item", done:"Done", clear:"Clear", note:"Note",
   paid:"Paid", billed:"Bill", toReceive:"To receive", advance:"Advance", settled:"Settled",
   chooseParty:"Choose party", addParty:"Add party", searchParty:"Search party", addNew:"Add \"{0}\" as new party",
   noParties:"No parties yet", noPartiesSub:"Add your first party to start the ledger.",
@@ -383,7 +386,7 @@ hi:{
   bill:"बिल", ledger:"खाता", parties:"पार्टी", more:"और",
   partyL:"पार्टी", newBill:"नया बिल", billNo:"बिल नं. {0}", party:"पार्टी का नाम", date:"तारीख", item:"सामान", rate:"रेट", qty:"मात्रा", amount:"रकम",
   addItem:"+ सामान जोड़ें", subTotal:"कुल", transport:"भाड़ा", grand:"कुल जोड़", nItem:"1 सामान", nItems:"{0} सामान", saveBill:"बिल सेव करें", saveChanges:"बदलाव सेव करें",
-  share:"भेजें", del:"हटाएं", savedBills:"पुराने बिल", next:"आगे", done:"ठीक", clear:"साफ", note:"नोट",
+  share:"भेजें", del:"हटाएं", savedBills:"पुराने बिल", next:"आगे", newRow:"नया सामान", done:"ठीक", clear:"साफ", note:"नोट",
   paid:"जमा", billed:"बिल", toReceive:"लेना है", advance:"एडवांस", settled:"बराबर",
   chooseParty:"पार्टी चुनें", addParty:"पार्टी जोड़ें", searchParty:"पार्टी खोजें", addNew:"\"{0}\" नई पार्टी जोड़ें",
   noParties:"अभी कोई पार्टी नहीं", noPartiesSub:"खाता शुरू करने के लिए पहली पार्टी जोड़ें।",
@@ -807,6 +810,19 @@ function focusField(path){
 function blurField(){ F = null; $$(".fld.on").forEach(e => e.classList.remove("on")); drawKeys(); }
 /** Order of fields on screen; Next / Enter / Tab walks this list. */
 function fieldOrder(){ const root = UI.sheet ? $("#sheet") : $("#main"); return $$(".fld", root).map(e => e.dataset.path); }
+/* the name of the box Next will move to, shown small on the Next key */
+function nextName(){
+  if(!F) return "";
+  const p = F.path, m = p.match(/^bill\.rows\.(\d+)\.(item|rate|qty)$/);
+  let n;
+  if(m){ const i = +m[1], rows = D.bill.rows, row = rows[i], last = i===rows.length-1;
+    if(m[2]==="rate" && last && (row.item || num(row.qty))) return t("newRow");
+    if(m[2]==="item" && last && i>0 && !row.item) n = "bill.transport"; }
+  if(!n){ const o = fieldOrder(); n = o[o.indexOf(p)+1]; }
+  if(!n) return "";
+  const k = n.split(".").pop();
+  return ({item:t("item"), qty:t("qty"), rate:t("rate"), transport:t("transport"), roundAmt:t("roundOff"), d:t("dDay"), m:t("dMonth"), y:t("dYear"), party:t("partyL"), note:t("note"), amt:t("amount")})[k] || "";
+}
 function nextField(back){
   if(!F) return;
   const p = F.path, m = p.match(/^bill\.rows\.(\d+)\.(item|rate|qty)$/);
@@ -873,6 +889,7 @@ function typeKey(k){
   }
   F.fresh = false;
   setPath(D, F.path, v); paintField(F.path); onInput(F.path);
+  const nx = $('#kb [data-k="NEXT"].go'); if(nx){ const n = nextName(); nx.innerHTML = `${t("next")}${n?`<small>→ ${esc(n)}</small>`:""}`; }
 }
 /** Capital letter at the start of each word, small letters after. */
 const caseFor = ch => { if(!F) return ch; const v = String(getPath(D,F.path)||""); return (!v || v.endsWith(" ")) ? ch.toUpperCase() : ch.toLowerCase(); };
@@ -948,13 +965,13 @@ function drawKeys(){
       + (rows[1].trim().length===9 ? "" : "")
       + `<button data-k="ALT" class="fn w3">${UI.alt?"ABC":"123"}</button>` + [...rows[2].trim()].map(c=>b(c)).join("")
       + `<button data-k="BS" class="fn w3" style="grid-column:18/span 3">${BSICON}</button>`
-      + `<button data-k="CLR" class="fn w4">${t("clear")}</button><button data-k=" " class="w8">space</button><button data-k="." class="w3">.</button><button data-k="NEXT" class="go" style="grid-column:span 5">${t("next")}</button>`
+      + `<button data-k="CLR" class="fn w4">${t("clear")}</button><button data-k=" " class="w8">space</button><button data-k="." class="w3">.</button><button data-k="NEXT" class="go" style="grid-column:span 5">${t("next")}${nextName()?`<small>→ ${esc(nextName())}</small>`:""}</button>`
       + `</div>`;
   } else {
     const led = F.path==="led.amt";
     const side = led
       ? [`<button data-k="BS" class="fn">${BSICON}</button>`, `<button data-k="NOTE" class="fn">${t("note")}</button>`, `<button data-k="PAID" class="paid">${t("paid")}</button>`, `<button data-k="BILL" class="bill">${t("billed")}</button>`]
-      : [`<button data-k="BS" class="fn">${BSICON}</button>`, `<button data-k="CLR" class="fn">${t("clear")}</button>`, (lastBox || dtLast ? `<button data-k="NEXT" class="save" style="grid-row:span 2;height:auto">${t(dtLast?"done":"save")}</button>` : `<button data-k="NEXT" class="go" style="grid-row:span 2;height:auto">${t("next")}</button>`), ""];
+      : [`<button data-k="BS" class="fn">${BSICON}</button>`, `<button data-k="CLR" class="fn">${t("clear")}</button>`, (lastBox || dtLast ? `<button data-k="NEXT" class="save" style="grid-row:span 2;height:auto">${t(dtLast?"done":"save")}</button>` : `<button data-k="NEXT" class="go" style="grid-row:span 2;height:auto">${t("next")}${nextName()?`<small>→ ${esc(nextName())}</small>`:""}</button>`), ""];
     const d = c => `<button data-k="${c}">${c}</button>`, calc = F.kind==="calc";
     if(calc) side[1] = `<button data-k="+" class="fn">+</button>`;   // transport: + in place of Clear, × in place of 00
     if(F.kind==="sgn") side[1] = `<button data-k="±" class="fn">+ / −</button>`;   // round off: plus or minus
