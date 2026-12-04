@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bahi test</title>
+<style>body{font-family:sans-serif;margin:6px;font-size:16px}b{display:block;margin:6px 0}.n{color:#b00}.y{color:#080}</style></head>
+<body>
+<b>Bahi phone test</b>
+<p>1. Page opens: <span class="y">YES</span></p>
+<p>2. JavaScript: <span id="js" class="n">NO</span></p>
+<p>3. Saves data: <span id="ls" class="n">NO</span></p>
+<p>4. Opened before: <span id="cnt">-</span></p>
+<p>5. Keys: <span id="key">press 1-9</span></p>
+<p>6. Screen: <span id="scr">-</span></p>
+<p>Send a photo of this page to Claude.</p>
+<script>
+var e=function(i){return document.getElementById(i)};
+e('js').innerHTML='YES';e('js').className='y';
+try{var c=+(localStorage.getItem('bt')||0)+1;localStorage.setItem('bt',c);e('ls').innerHTML='YES';e('ls').className='y';e('cnt').innerHTML=c+' times'}catch(x){e('ls').innerHTML='NO ('+x+')'}
+e('scr').innerHTML=(window.innerWidth||'?')+' x '+(window.innerHeight||'?');
+document.onkeydown=function(v){v=v||window.event;e('key').innerHTML='key '+(v.key||'')+' code '+(v.keyCode||'')};
+</script>
+</body></html>
